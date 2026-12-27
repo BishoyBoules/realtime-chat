@@ -1,22 +1,3 @@
-// import movieRoutes from "./routes/movieRoutes.js";
-// import express from "express";
-
-// // import routes
-
-// const app = express();
-
-// app.use("/movies", movieRoutes);
-
-// app.get("/hello", (req, res) => {
-//   res.json({ message: "hello y kwkb" });
-// });
-
-// const port = 5001;
-
-// const server = app.listen(port, () => {
-//   console.log(`server is running on ${port}`);
-// }); connection.send("ay 7aga")
-
 import http from "http";
 import { WebSocketServer, WebSocket } from "ws";
 
