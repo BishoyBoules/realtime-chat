@@ -42,6 +42,7 @@ wsServer.on("connection", (socket) => {
 
     const message = {
       id: crypto.randomUUID(),
+      senderId: String(msg.senderId || "").slice(0, 64),
       name: String(msg.name || "Guest").slice(0, 30),
       text: msg.text.trim().slice(0, 500),
       time: Date.now(),
@@ -56,4 +57,5 @@ wsServer.on("connection", (socket) => {
   socket.on("error", console.error);
 });
 
-server.listen(8080, () => console.log("listening on 8080"));
+const port = process.env.PORT || 8080;
+server.listen(port, () => console.log(`listening on ${port}`));

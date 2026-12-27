@@ -13,7 +13,7 @@ export default function ChatRoom({ user, onLeave }) {
   const bottomRef = useRef(null);
   const lastTypingRef = useRef(0);
   const { messages, connected, online, typing, send } = useChat(
-    "ws://localhost:8080",
+    import.meta.env.VITE_WS_URL || "ws://localhost:8080",
   );
 
   useEffect(() => {
@@ -44,7 +44,9 @@ export default function ChatRoom({ user, onLeave }) {
         <div>
           <h1>Realtime chat</h1>
           <p className={connected ? "status status-on" : "status"}>
-            {connected ? `${online} online` : "Reconnecting..."}
+            {connected
+              ? `${online} online`
+              : "Connecting, this can take a minute..."}
           </p>
         </div>
         <button className="link-button" onClick={onLeave}>
