@@ -23,6 +23,12 @@ function send(socket, data) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data));
 }
 
+// Tell the client why before closing. Proxies can drop WebSocket close codes.
+function closeWithReason(socket, reason) {
+  send(socket, { type: "closed", reason });
+  socket.close();
+}
+
 function broadcast(room, data, exceptId) {
   room.members.forEach((member, id) => {
     if (id !== exceptId) send(member.socket, data);
@@ -64,14 +70,14 @@ wsServer.on("connection", (socket) => {
     const previous = room.members.get(id);
 
     if (!previous && room.members.size >= limit) {
-      socket.close(4001, "full");
+      closeWithReason(socket, "full");
       return;
     }
 
     rooms.set(roomName, room);
     clearTimeout(previous?.timer);
     room.members.set(id, { socket, timer: null });
-    previous?.socket.close(4002, "replaced");
+    if (previous) closeWithReason(previous.socket, "replaced");
     me = { id, name, roomName };
 
     send(socket, {

@@ -61,18 +61,18 @@ export function useChat(url, user) {
               prev.includes(data.name) ? prev : [...prev, data.name],
             );
             break;
+          case "closed":
+            stopped = true; // don't reconnect
+            setClosedReason(data.reason);
+            break;
           case "online":
             setOnline(data.count);
             break;
         }
       };
-      ws.onclose = (e) => {
+      ws.onclose = () => {
         if (stopped) return;
         setConnected(false);
-        if (e.code === 4001 || e.code === 4002) {
-          setClosedReason(e.code === 4001 ? "full" : "replaced");
-          return; // don't reconnect
-        }
         const delay = Math.min(1000 * 2 ** attempts, 10000);
         attempts += 1;
         timer = setTimeout(connect, delay);
