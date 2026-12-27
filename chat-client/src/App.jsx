@@ -4,7 +4,8 @@ import JoinScreen from "./JoinScreen";
 
 function loadUser() {
   try {
-    return JSON.parse(sessionStorage.getItem("chat-user"));
+    const user = JSON.parse(sessionStorage.getItem("chat-user"));
+    return user?.room ? user : null;
   } catch {
     return null;
   }
@@ -13,8 +14,8 @@ function loadUser() {
 export default function App() {
   const [user, setUser] = useState(loadUser);
 
-  function handleJoin(name) {
-    const newUser = { id: crypto.randomUUID(), name };
+  function handleJoin(name, room, group) {
+    const newUser = { id: crypto.randomUUID(), name, room, group };
     sessionStorage.setItem("chat-user", JSON.stringify(newUser));
     setUser(newUser);
   }

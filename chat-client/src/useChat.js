@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useChat(url) {
+export function useChat(url, user) {
   const [messages, setMessages] = useState([]);
   const [connected, setConnected] = useState(false);
   const [online, setOnline] = useState(0);
   const [typing, setTyping] = useState([]);
+  const [group, setGroup] = useState(false);
+  const [closedReason, setClosedReason] = useState(null);
   const wsRef = useRef(null);
 
   useEffect(() => {
@@ -26,13 +28,23 @@ export function useChat(url) {
 
       ws.onopen = () => {
         attempts = 0;
-        setConnected(true);
+        ws.send(
+          JSON.stringify({
+            type: "join",
+            userId: user.id,
+            name: user.name,
+            room: user.room,
+            group: user.group,
+          }),
+        );
       };
 
       ws.onmessage = (e) => {
         const data = JSON.parse(e.data);
         switch (data.type) {
           case "history":
+            setConnected(true); // the server let us in
+            setGroup(data.group);
             setMessages(data.messages);
             break;
           case "message":
@@ -54,9 +66,13 @@ export function useChat(url) {
             break;
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (e) => {
         if (stopped) return;
         setConnected(false);
+        if (e.code === 4001 || e.code === 4002) {
+          setClosedReason(e.code === 4001 ? "full" : "replaced");
+          return; // don't reconnect
+        }
         const delay = Math.min(1000 * 2 ** attempts, 10000);
         attempts += 1;
         timer = setTimeout(connect, delay);
@@ -71,7 +87,7 @@ export function useChat(url) {
       wsRef.current?.close();
       typingTimers.forEach((t) => clearTimeout(t));
     };
-  }, [url]);
+  }, [url, user]);
 
   function send(data) {
     if (wsRef.current?.readyState !== WebSocket.OPEN) return false;
@@ -79,5 +95,5 @@ export function useChat(url) {
     return true;
   }
 
-  return { messages, connected, online, typing, send };
+  return { messages, connected, online, typing, group, closedReason, send };
 }
