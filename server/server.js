@@ -4,6 +4,10 @@ import { WebSocketServer, WebSocket } from "ws";
 const PRIVATE_LIMIT = 2;
 const GROUP_LIMIT = 20;
 const MAX_HISTORY = 50;
+// Hard limit for every event, typing included. The client slows people down
+// well before this, so only someone bypassing the page reaches it.
+const RATE_LIMIT = 15;
+const RATE_WINDOW = 5_000;
 const RECONNECT_GRACE = 60_000; // keep a dropped person's place for 1 minute
 
 const server = http.createServer((req, res) => {
@@ -53,6 +57,15 @@ function removeMember(roomName, userId) {
 
 wsServer.on("connection", (socket) => {
   let me = null; // { id, name, roomName } after joining
+  let recent = []; // times of this connection's recent events
+
+  function tooFast() {
+    const now = Date.now();
+    recent = recent.filter((time) => now - time < RATE_WINDOW);
+    if (recent.length >= RATE_LIMIT) return true;
+    recent.push(now);
+    return false;
+  }
 
   function join(msg) {
     const id = clean(msg.userId, 64);
@@ -89,6 +102,8 @@ wsServer.on("connection", (socket) => {
   }
 
   socket.on("message", (raw) => {
+    if (tooFast()) return;
+
     let msg;
     try {
       msg = JSON.parse(raw);
